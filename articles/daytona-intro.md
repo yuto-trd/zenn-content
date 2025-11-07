@@ -19,12 +19,14 @@ publication_name: "romanark"
 
 <!-- SDKもNode.js向けとPython向けがあり、今回はNode.js向けのSDKを使用します。と書く -->
 
-Daytonaは、AIが生成したコードや信頼できないコードを安全に実行するためのサンドボックス環境を提供するサービスです。Daytonaは使いやすさを重視しており、複雑な設定を行うことなく、すぐに利用を開始することができます。
+Daytonaは、AIが生成したコードや信頼できないコードを安全に実行するためのサンドボックス環境を提供するサービスです。Daytonaは使いやすさを重視しており、複雑な設定を行うことなく、すぐに使うことができます。
 Daytonaの機能は以下の通りです。
 - TypeScriptとPythonのサポート
 - Dockerイメージのカスタマイズ
 - ファイルシステムの操作: 基本的な操作とパーミッションの設定、検索と置換が可能
-- ネットワークアクセスの制御: 最大5つのCIDRブロックの許可が可能
+- ネットワークアクセスの制御
+  - 最大5つのCIDRブロックの許可が可能
+  - (インターネットへのアクセスはTierを上げる必要がある)
 - 実行時間とリソースの制限
   - vCPU, メモリ, ストレージ, 実行時間の制限が可能 
   - デフォルトは1vCPU, 1GBメモリ, 3GiBストレージ, 15分
@@ -85,7 +87,7 @@ npm install
 import { Daytona } from '@daytonaio/sdk';
 
 // Daytona クライアントを初期化
-const daytona = new Daytona({ apiKey: 'ここに先ほどのAPIキーを入力してください' });
+const daytona = new Daytona({ apiKey: 'ここにAPIキーを入力' });
 
 // サンドボックスのインスタンスを作成
 const sandbox = await daytona.create({
@@ -187,4 +189,6 @@ Server is running on http://localhost:3000
 ```
 
 この状態で、ブラウザからプレビューリンクにアクセスすると、以下のような画面が表示されます。
-![Honoのデフォルト画面](/images/daytona-intro/hono-default.png)
+![Preview URLの警告画面](/images/daytona-intro/preview-url-warning.png)
+
+I Understand, Continue をクリックするとHonoの初期ページに移動できます。
