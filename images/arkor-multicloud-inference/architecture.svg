@@ -22,24 +22,24 @@
   </defs>
 
   <rect width="1400" height="820" fill="#fff"/>
-  <text x="60" y="58" class="title">Arkor のマルチクラウド推論基盤</text>
-  <text x="60" y="88" class="sub">制御面が配置を管理し、公開経路が稼働中の実行先へ推論を転送する</text>
+  <text x="60" y="58" class="title">複数の GPU 基盤を束ねる推論経路</text>
+  <text x="60" y="88" class="sub">公開入口から制御面を通り、順序付きの候補へ推論リクエストを転送する</text>
 
   <rect x="45" y="125" width="385" height="600" rx="22" class="panel"/>
   <text x="75" y="168" class="section">制御面</text>
-  <text x="75" y="196" class="sub">配置、状態、利用量を管理</text>
+  <text x="75" y="196" class="sub">モデル、候補、利用量を管理</text>
 
   <rect x="80" y="235" width="315" height="82" rx="14" class="control"/>
-  <text x="237" y="271" text-anchor="middle" class="label">管理 API</text>
-  <text x="237" y="296" text-anchor="middle" class="sub">配置条件を受け取る</text>
+  <text x="237" y="271" text-anchor="middle" class="label">モデルと候補</text>
+  <text x="237" y="296" text-anchor="middle" class="sub">リクエストから対象を解決</text>
   <rect x="80" y="365" width="315" height="82" rx="14" class="control"/>
-  <text x="237" y="401" text-anchor="middle" class="label">配置制御</text>
-  <text x="237" y="426" text-anchor="middle" class="sub">起動、更新、停止</text>
+  <text x="237" y="401" text-anchor="middle" class="label">機能の検査</text>
+  <text x="237" y="426" text-anchor="middle" class="sub">API、LoRA、ツール呼び出し</text>
   <rect x="80" y="495" width="315" height="82" rx="14" class="control"/>
-  <text x="237" y="531" text-anchor="middle" class="label">配置判定</text>
-  <text x="237" y="556" text-anchor="middle" class="sub">費用、在庫、遅延、障害履歴</text>
+  <text x="237" y="531" text-anchor="middle" class="label">正常性の確認</text>
+  <text x="237" y="556" text-anchor="middle" class="sub">直近のリクエスト結果</text>
   <rect x="80" y="625" width="315" height="62" rx="14" class="control"/>
-  <text x="237" y="664" text-anchor="middle" class="label">配置カタログ</text>
+  <text x="237" y="664" text-anchor="middle" class="label">順序付き候補</text>
 
   <path d="M237 317 L237 351" class="control-arrow"/>
   <path d="M237 447 L237 481" class="control-arrow"/>
@@ -54,30 +54,30 @@
 
   <rect x="520" y="270" width="280" height="92" rx="16" class="route"/>
   <text x="660" y="308" text-anchor="middle" class="label">公開エンドポイント</text>
-  <text x="660" y="335" text-anchor="middle" class="sub">OpenAI 互換 API</text>
+  <text x="660" y="335" text-anchor="middle" class="sub">OpenAI / Anthropic API</text>
   <rect x="520" y="440" width="280" height="92" rx="16" class="route"/>
-  <text x="660" y="478" text-anchor="middle" class="label">推論ルーター</text>
-  <text x="660" y="505" text-anchor="middle" class="sub">稼働可能な配置先を選択</text>
+  <text x="660" y="478" text-anchor="middle" class="label">制御面のディスパッチ</text>
+  <text x="660" y="505" text-anchor="middle" class="sub">候補を先頭から評価</text>
 
   <path d="M660 362 L660 426" class="request-arrow"/>
   <path d="M395 656 C470 656 470 486 506 486" class="control-arrow"/>
   <polygon points="650,425 670,425 660,439" fill="#243b5a"/>
   <polygon points="505,477 505,495 519,486" fill="#5967e8"/>
-  <text x="450" y="610" text-anchor="middle" class="sub">ルーティング情報</text>
+  <text x="450" y="610" text-anchor="middle" class="sub">候補の評価</text>
 
   <rect x="890" y="125" width="465" height="600" rx="22" class="panel"/>
   <text x="920" y="168" class="section">実行面</text>
   <text x="920" y="196" class="sub">vLLM を実行して推論を返す</text>
 
   <rect x="930" y="270" width="385" height="88" rx="16" class="provider"/>
-  <text x="1122" y="307" text-anchor="middle" class="label">Google Cloud</text>
-  <text x="1122" y="333" text-anchor="middle" class="sub">SkyPilot / SkyServe</text>
+  <text x="1122" y="307" text-anchor="middle" class="label">Haru</text>
+  <text x="1122" y="333" text-anchor="middle" class="sub">SkyPilot / SkyServe（AWS / GCP）</text>
   <rect x="930" y="405" width="385" height="88" rx="16" class="provider"/>
   <text x="1122" y="442" text-anchor="middle" class="label">AWS</text>
-  <text x="1122" y="468" text-anchor="middle" class="sub">SkyPilot / SkyServe</text>
+  <text x="1122" y="468" text-anchor="middle" class="sub">EKS / vLLM</text>
   <rect x="930" y="540" width="385" height="88" rx="16" class="provider"/>
   <text x="1122" y="577" text-anchor="middle" class="label">Runpod</text>
-  <text x="1122" y="603" text-anchor="middle" class="sub">Load Balancing Endpoint</text>
+  <text x="1122" y="603" text-anchor="middle" class="sub">Load Balancing Endpoint / vLLM</text>
 
   <path d="M800 486 C860 486 865 314 916 314" class="request-arrow"/>
   <path d="M800 486 C860 486 865 449 916 449" class="request-arrow"/>
@@ -91,5 +91,5 @@
   <text x="138" y="786" class="sub">推論リクエスト</text>
   <line x1="330" y1="780" x2="380" y2="780" stroke="#5967e8" stroke-width="3" marker-end="url(#controlArrow)"/>
   <polygon points="379,772 379,788 391,780" fill="#5967e8"/>
-  <text x="398" y="786" class="sub">配置制御</text>
+  <text x="398" y="786" class="sub">候補の評価</text>
 </svg>
