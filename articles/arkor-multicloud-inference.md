@@ -25,33 +25,10 @@ Arkor では Google Cloud、AWS、Runpod に推論ワークロードを配置し
 そのため、Arkor では推論基盤を **制御面**と**実行面**に分けています。
 制御面は配置条件、稼働状態、利用量を管理し、実行面は vLLM を動かして推論を返します。
 
-```mermaid
-flowchart LR
-    Client[SDK / OpenAI互換クライアント] --> Gateway[Arkorの公開エンドポイント]
-    Gateway --> Router[推論ルーター]
-    Router --> Catalog[(配置カタログ)]
-    Router --> GCP[Google Cloud上のvLLM]
-    Router --> AWS[AWS上のvLLM]
-    Router --> Runpod[Runpod LB]
-    Router -. 構想 .-> Modal[Modal Endpoint]
+![Arkorのマルチクラウド推論基盤](/images/arkor-multicloud-inference/architecture.png)
 
-    API[Arkorの管理API] --> Controller[配置制御]
-    Controller --> Decision[配置判定]
-    Decision --> Catalog
-    Controller --> Providers[各プロバイダーとの接続]
-    Providers --> GCP
-    Providers --> AWS
-    Providers --> Runpod
-    Providers -. 構想 .-> Modal
-    GCP --> Telemetry[Health / Usage / Cost]
-    AWS --> Telemetry
-    Runpod --> Telemetry
-    Modal -.-> Telemetry
-    Telemetry --> Controller
-```
-
-推論リクエストのたびに制御面へ問い合わせる設計にはしません。
-制御面が一時的に停止しても、すでに準備できた実行面は推論を続けられる必要があるからです。
+また、推論リクエストのたびに制御面へ問い合わせる設計にはしていません。
+制御面が一時的に停止しても、利用可能な実行面は推論を続けられる必要があるからです。
 制御面は署名付きのルーティング情報を公開ゲートウェイへ配布し、ゲートウェイはその情報から転送先を選びます。
 
 この分離により、GPU の起動にかかる時間が推論リクエストの処理を直接妨げなくなります。
