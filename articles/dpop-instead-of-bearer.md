@@ -14,7 +14,9 @@ Authorization: Bearer eyJhbGciOi...
 ```
 
 ```html-embed
-<p style="text-align: center; font-size: 80px;">脆弱だな〜！</p>
+<div style="container-type: inline-size;">
+<p style="text-align: center; font-size: 10cqw">脆弱だな〜！</p>
+</div>
 ```
 って思いません？思いますよね！！思ってください！！！
 いいですか？令和最新版の認可はこれです！
@@ -169,11 +171,20 @@ DPoP Proof JWTのヘッダはトークンリクエストのときと同じで、
 
 アクセストークンが盗まれたとき、APIサーバーで何が起きるかを図にしてみました。
 
-![盗まれたトークンが通らない理由。正規クライアントは秘密鍵Aで署名したDPoPヘッダを送るので、トークンのcnf.jktと指紋が一致して200 OKになる。攻撃者がDPoPヘッダなしで送るか、自分の秘密鍵Bで署名して送ると、照合に失敗して401 Unauthorizedになる](/images/dpop-instead-of-bearer/dpop-stolen-token.png)
+![盗まれたトークンが通らない理由。正規クライアントは秘密鍵Aで署名したDPoPヘッダを送るので、トークンのcnf.jktと指紋が一致して200 OKになる。攻撃者がDPoPヘッダなしで送るか、自分の秘密鍵Bで署名して送ると、照合に失敗して401 Unauthorizedになる。リクエストを丸ごと盗んで再送した場合は、指紋は一致するが、jtiを記録しているサーバーならjtiが使用済みなので401 Unauthorizedになる](/images/dpop-instead-of-bearer/dpop-stolen-token.png)
 
-攻撃者が自分で鍵ペアを作って `DPoP` ヘッダを付けても、その公開鍵の指紋はトークンの `cnf.jkt` と一致しません。秘密鍵まで盗まれない限り、アクセストークンだけではAPIを叩けません。
+攻撃者が自分で鍵ペアを作って `DPoP` ヘッダを付けたとしても、その公開鍵の指紋はトークンの `cnf.jkt` と一致しないため通りません。
 
-なお、この例で `ES256` ではなく `ES384`（P-384）を使っているのは、2026年12月の動きを踏まえたためです。NSAが[ポスト量子暗号への移行を急ぐよう求める勧告](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/)を出し、Googleは[ChromeでP-256のCA鍵を2027年3月15日から信頼しない](https://blog.google/security/keeping-https-connections-safe-in-chrome/)と発表しました。P-256が実際に破られたという公開情報はまだありませんが、新しく作るならP-384にしておくのが無難です。将来ML-DSAなどに移ることも考えて、受け付ける署名アルゴリズムは固定しすぎないようにしておきましょう。
+また、リクエストを `DPoP` ヘッダごと盗まれて、そのまま再送された場合は、DPoP Proof JWTの署名が本物なので指紋も一致してしまいます。
+これを防ぐために使うのが `jti` と `iat` です。
+`iat` にはこのDPoP Proof JWTが作成された時間が入っており、サーバーはこのDPoP Proof JWTが作成されてから短い時間（RFC 9449の目安は数秒〜数分）しか受け付けないようになっています。
+
+また、その短い間に再送が通らないようにするには、`jti` が使用できます。`jti` にはJWTを識別するための一意なIDが入っており、サーバーがこれを記録しておくことで、同じJWTが2回目に届いた時点で拒否することができます。（`jti` を記録するかどうかは実装次第）
+
+:::message alert
+この例で `ES256` ではなく `ES384`（P-384）を使っているのは、2026年12月の動きを踏まえたためです。
+- [Keeping HTTPS Connections Safe in Chrome](https://blog.google/security/keeping-https-connections-safe-in-chrome/)
+:::
 
 ### 長寿命なリフレッシュトークンも守れる
 
@@ -187,18 +198,24 @@ Host: auth.example.com
 Content-Type: application/x-www-form-urlencoded
 DPoP: eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMzg0IiwiandrIjp7...
 
-grant_type=refresh_token&refresh_token=tGzv3JOkF0XG5Qx2TlKWIA&client_id=my-app
+grant_type=refresh_token
+&refresh_token=tGzv3JOkF0XG5Qx2TlKWIA
+&client_id=my-app
 ```
 
 リフレッシュトークンのローテーションでも漏洩には対処できますが、通信エラーで再送しただけの正当なユーザーまでログアウトさせてしまうことがあります。DPoPなら、漏れたリフレッシュトークンは秘密鍵がなければ使えません。ローテーションと併用することもできます。
 
 ### 秘密鍵の保管とXSSの限界
 
-秘密鍵とトークンが同じ端末にあるなら、まとめて盗まれたら意味がないのでは、と思うかもしれません。秘密鍵を `localStorage` に平文で置かなければ、そうはなりません。
+> 秘密鍵とトークンが同じ端末にあるなら、まとめて盗まれたら意味がないのでは？🤔
 
-ブラウザ（SPA）では、Web Crypto APIで `extractable: false`（抽出不可）を指定して鍵を生成し、`IndexedDB` に保存します。モバイルなら、iOSのKeychain（Secure Enclave）やAndroid Keystoreを使います。こうしておけば、署名には使えても、秘密鍵そのものは取り出せません。トークンと違って、秘密鍵がネットワークやログに流れることもありません。
+と思うかもしれません。でも実際には秘密鍵を `localStorage` に平文で置くようなことをしない限りそうはなりません。
 
-ただし、DPoPはXSS対策の代わりにはなりません。悪意のあるJavaScriptがブラウザ上で動けば、その場で秘密鍵を使って署名し、APIを呼び出せてしまいます。防げるのは、トークンを持ち出して攻撃者のサーバーから使い続けることです。
+ブラウザ（SPA）では、Web Crypto APIで `extractable: false`（抽出不可）を指定して鍵を生成し、`IndexedDB` に保存します。
+モバイルなら、iOSのKeychain（Secure Enclave）やAndroid Keystoreを使います。
+こうしておけば、署名には使えても、秘密鍵そのものは取り出せません。トークンと違って、秘密鍵がネットワークやログに流れることもありません。
+
+ただし、DPoPはXSS対策の代わりにはなりません。悪意のあるJavaScriptがブラウザ上で動けば、その場で秘密鍵を使って署名し、APIを呼び出せてしまいます。
 
 ## 普及状況
 
