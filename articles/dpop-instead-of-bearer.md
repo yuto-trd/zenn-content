@@ -56,7 +56,7 @@ DPoPは、アクセストークンをクライアントの秘密鍵に紐づけ�
 
 やることはシンプルで、Bearerと比べて増える処理はたったの3つです！
 
-1. クライアントが鍵ペアを作ります。秘密鍵は端末の外に出しません。ブラウザならWeb Crypto API、モバイルならKeychainやKeystoreで保管します。
+1. クライアントが鍵ペアを作ります。秘密鍵はブラウザならWeb Crypto API（extractable: false）、モバイルならKeychainやKeystoreなどの機能を使って保管します。
 2. トークンを取得するとき、クライアントは公開鍵を含むJWTを秘密鍵で署名し、`DPoP` ヘッダに載せて送ります。このJWTをDPoP Proof JWTと呼びます。認可サーバーは署名を検証してから、公開鍵のハッシュ値（`cnf.jkt`）を入れたアクセストークンを `token_type: DPoP` で発行します。
 3. APIを叩くときは、`Bearer` の代わりに `DPoP` スキームを使い、リクエストごとに署名し直した `DPoP` ヘッダを付けます。APIサーバーは、トークンの `cnf.jkt` と、`DPoP` ヘッダの公開鍵のハッシュ値が一致するかを確かめます。
 
@@ -217,13 +217,25 @@ grant_type=refresh_token
 
 > 秘密鍵とトークンが同じ端末にあるなら、まとめて盗まれたら意味がないのでは？🤔
 
-と思うかもしれません。でも実際には秘密鍵を `localStorage` に平文で置くようなことをしない限りそうはなりません。
+と思うかもしれません。しかし秘密鍵は必ずしも取り出せる形で保持する必要はありません。
 
-ブラウザ（SPA）では、Web Crypto APIで `extractable: false`（抽出不可）を指定して鍵を生成し、`IndexedDB` に保存します。
-モバイルなら、iOSのKeychain（Secure Enclave）やAndroid Keystoreが使えます。
-こうしておけば、署名には使えても、秘密鍵そのものは取り出せません。しかもトークンと違い、秘密鍵はネットワークにもログにも流れないので、「ログにうっかり出力してしまう」というような事故も起きません。
+例えば、ブラウザのWeb Crypto APIでは、鍵の生成時に `extractable` を `false` に指定して生成した鍵をIndexedDBに保存することで、生の秘密鍵の取り出しを禁止しつつ署名は行えるようにできます。
+また、ネイティブアプリケーションであれば、OSが提供するハードウェアベースの鍵保護機構を利用することもできます。
+- iOS / macOS: [Secure Enclave](https://developer.apple.com/documentation/security/protecting-keys-with-the-secure-enclave)
+- Android: [Android Keystore（TEE / StrongBox）](https://developer.android.com/privacy-and-security/keystore)
+- Windows: TPM（Trusted Platform Module）
 
-ただし、DPoPはXSS対策の代わりにはなりません。悪意のあるJavaScriptがブラウザ上で動けば、その場で秘密鍵を使って署名し、APIを呼び出せてしまいます。
+これらを利用すると、秘密鍵そのものをアプリケーションに渡すことなく署名を行うことができます。仮にアクセストークンが盗まれたとしても、秘密鍵まで持ち出して別の端末で悪用することは非常に困難になります。
+
+:::message
+Android Keystoreを利用したからといって、必ずしも秘密鍵がハードウェアによって保護されるわけではありません。端末や鍵の生成条件によって異なるため、`KeyInfo.getSecurityLevel()` などを用いて確認する必要があります。
+
+また、Web Crypto APIの `extractable: false` はハードウェアによる鍵の保護を保証するものではありません。
+:::
+
+ただし、秘密鍵を取り出せないことと、秘密鍵を使えないことは別の話です。
+
+例えば、XSSによって任意のJavaScriptを実行された場合や、ネイティブアプリケーション自体が侵害された場合には、秘密鍵を取り出せなくても署名APIを呼び出されてしまう可能性があります。
 
 ## 普及状況
 
