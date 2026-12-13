@@ -13,12 +13,8 @@ published: false
 Authorization: Bearer eyJhbGciOi...
 ```
 
-```html-embed
-<div style="container-type: inline-size;">
-<p style="text-align: center; font-size: 10cqw">脆弱だな〜！</p>
-</div>
-```
-って思いません？思いますよね！！思ってください！！！[^1]
+
+**脆弱だな〜！[^1]** って思いません？思いますよね！！思ってください！！！
 いいですか？令和最新版の認可はこれです！
 ```http
 Authorization: DPoP eyJhbGciOi...
@@ -231,6 +227,38 @@ Android Keystoreを利用したからといって、必ずしも秘密鍵がハ�
 ただし、秘密鍵を取り出せないことと、秘密鍵を使えないことは別の話です。
 
 例えば、XSSによって任意のJavaScriptを実行された場合や、ネイティブアプリケーション自体が侵害された場合には、秘密鍵を取り出せなくても署名APIを呼び出されてしまう可能性があります。
+
+### `nonce` について
+
+`iat`（JWTが発行された時刻） はクライアント側で指定する値なので、未来の時刻を指定したDPoP Proof JWTをあらかじめ生成しておくこともできてしまいます。
+
+例えば、XSSなどによって一時的に署名APIを呼び出せる状態になった攻撃者が、将来使用するためのDPoP Proof JWTを大量に生成しておくと、脆弱性が修正された後も攻撃を継続できる可能性があります。
+
+そこで登場するのが `nonce` です。
+
+まず、サーバーはクライアントが予測できない値をレスポンスヘッダーに含めて返します。
+```http
+HTTP/1.1 401 Unauthorized
+WWW-Authenticate: DPoP error="use_dpop_nonce"
+DPoP-Nonce: <サーバーが生成したNonce>
+```
+
+クライアントは受け取ったNonceをDPoP Proof JWTのペイロードに含め、改めて署名した上でリクエストを送信します。
+
+```json
+{
+  "jti": "...",
+  "htm": "GET",
+  "htu": "https://api.example.com/users/me",
+  "iat": 1797163200,
+  "ath": "...",
+  "nonce": "サーバーから受け取ったNonce"
+}
+```
+
+Nonceは定期的に期限切れになるため、将来使用するためのDPoP Proof JWTを事前に生成することはできなくなります。
+
+もちろん、クライアントが侵害されている最中に、リアルタイムでNonceを取得して署名されることまでは防げませんが、一時的な侵害による被害を限定することができます。
 
 ## 普及状況
 
