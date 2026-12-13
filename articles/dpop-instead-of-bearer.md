@@ -298,6 +298,16 @@ DPoPで増えるのは、クライアント側の鍵ペアの生成とリクエ�
 
 まずは、使っている認証基盤がDPoPに対応しているかを確認してみて、対応していれば、ぜひDPoPへの移行を検討してみてください！
 
+## 補足: Bearerトークンは使わないほうが良いのか？
+
+ここまで散々Bearerトークンについて言ってきましたが、Bearerトークンそのものに脆弱性があるというわけではありません。
+適切に管理されているのであれば、Bearerトークンも普通に実用的な仕組みです。
+例えば、BFF（Backend for Frontend）を採用し、アクセストークンをサーバー側だけで管理する構成であれば、DPoPを導入するメリットは小さくなると思います。
+
+一方でSPAやモバイルアプリ、デスクトップアプリなど、クライアントが直接アクセストークンを保持する構成では、DPoPの恩恵を受けやすいと思います。
+また、サーバー間通信であれば、mTLSを使うという選択肢もあります。
+何でもDPoPを使えばよいというわけではなく、アプリケーションの構成や想定する脅威に応じて選択することが重要だと思います。
+
 ## 参考
 
 * [Bearerトークン - Wikipedia](https://ja.wikipedia.org/wiki/Bearer%E3%83%88%E3%83%BC%E3%82%AF%E3%83%B3)
@@ -308,4 +318,4 @@ DPoPで増えるのは、クライアント側の鍵ペアの生成とリクエ�
 * [Google Developers: DPoP Adoption Guide](https://developers.google.com/identity/protocols/oauth2/resources/dpop-adoption)
 * [Keycloak Blog: Official Support for DPoP in Keycloak 26.4](https://www.keycloak.org/2025/10/dpop-support-26-4)
 
-[^1]: 「脆弱だな〜！」は言い過ぎかなと思ったのですが、議論が活発になると思ったので残しました。BearerでもBFFや短命トークンと組み合わせれば十分安全だと思います。
+[^1]: 「脆弱だな〜！」は言い過ぎかなと思ったのですが、議論が活発になると思ったので残しました。BearerでもBFFなどと組み合わせれば十分安全だと思います。
