@@ -7,7 +7,7 @@ published: false
 ---
 
 こんにちは！
-みなさん、APIを叩くときに思考停止でこう書いていませんか？
+みなさん、パブリッククライアントでAPIを叩くときに思考停止でこう書いていませんか？
 
 ```http
 Authorization: Bearer eyJhbGciOi...
@@ -18,7 +18,7 @@ Authorization: Bearer eyJhbGciOi...
 <p style="text-align: center; font-size: 10cqw">脆弱だな〜！</p>
 </div>
 ```
-って思いません？思いますよね！！思ってください！！！
+って思いません？思いますよね！！思ってください！！！[^1]
 いいですか？令和最新版の認可はこれです！
 ```http
 Authorization: DPoP eyJhbGciOi...
@@ -34,7 +34,7 @@ Wikipediaの「[Bearerトークン](https://ja.wikipedia.org/wiki/Bearer%E3%83%8
 > ...
 > Bearerトークンはその所有のみによって権利付与をおこなうため、Bearerトークンは決して外部で流出させてはならない。なぜなら、拾った切符は利用できてしまうのと同様に、流出したBearerトークンによって第三者がアクセス権を得てしまうからである。
 
-この弱点を塞ぐのが、DPoP（Demonstrating Proof of Possession / RFC 9449）です！DPoP自体は数年前からありましたが、主要なIdPやライブラリの対応が遅れていましたが、現在では対応が進み、実際に採用する難易度が低くなってきています。そろそろ `Authorization: Bearer` を書くのをやめて、DPoPに切り替えませんか？？
+この弱点を塞ぐのが、DPoP（Demonstrating Proof of Possession / RFC 9449）です！DPoP自体は2023年にRFC 9449として標準化されました。しばらくは対応するIdPやライブラリが限られていましたが、ここ最近はOktaやAuth0、Keycloak、Better Authなどで対応が進み、実際に選べる場面が増えてきています！そろそろ `Authorization: Bearer` を書くのをやめて、DPoPに切り替えませんか？？
 
 ## Bearerトークンの何が問題なのか
 
@@ -213,7 +213,7 @@ grant_type=refresh_token
 &client_id=my-app
 ```
 
-### 秘密鍵の保管
+### 秘密鍵の保管とXSS
 
 > 秘密鍵とトークンが同じ端末にあるなら、まとめて盗まれたら意味がないのでは？🤔
 
@@ -223,37 +223,54 @@ grant_type=refresh_token
 モバイルなら、iOSのKeychain（Secure Enclave）やAndroid Keystoreが使えます。
 こうしておけば、署名には使えても、秘密鍵そのものは取り出せません。しかもトークンと違い、秘密鍵はネットワークにもログにも流れないので、「ログにうっかり出力してしまう」というような事故も起きません。
 
+ただし、DPoPはXSS対策の代わりにはなりません。悪意のあるJavaScriptがブラウザ上で動けば、その場で秘密鍵を使って署名し、APIを呼び出せてしまいます。
+
 ## 普及状況
 
 うれしいことに、DPoPに対応したサービスやライブラリは着々と増えています！
 OAuth 2.0のセキュリティベストプラクティス（RFC 9700）や、策定中のOAuth 2.1でも、送信者制約付きのトークン（sender-constrained token）が推奨されています。2026年12月時点での主要なサービスとライブラリの対応状況は以下の通りです。
 
-| サービス / ライブラリ | DPoP対応 | 補足 |
+### 認証基盤 / IdP
+
+| サービス / 製品 | DPoP対応 | 補足 |
 | :--- | :--- | :--- |
-| Better Auth | 対応済み | 2026年8月のv1.7で発行と検証に対応 |
+| Okta | 対応済み（GA） | 2023年から早期サポート |
+| Auth0 | 対応済み | 2025年8月にEA提供を開始。Enterprise ConnectionsのGAなど機能・SDKごとに対応を拡大中 |
 | Keycloak | 対応済み（GA） | 26.4（2025年10月）で正式サポート |
 | Google OAuth | 一部対応 | 2026年11月に導入ガイドを公開。現状はリフレッシュトークンの保護が対象で、APIアクセスはBearerのまま |
-| Okta | 対応済み（GA） | |
-| Auth0 | 対応済み | 機能やSDKごとに順次拡大中 |
+| Microsoft Entra ID | 未対応 | RFC 9449のDPoPトークンは未発行。独自のToken Protection（デバイスバインド）を提供 |
+| Amazon Cognito | 未対応 | ネイティブのDPoP対応はなし |
+| Firebase Authentication | 未対応 | RFC 9449のDPoP対応は確認できず |
+| Supabase Auth | 未対応 | OAuth 2.1サーバー機能はあるが、RFC 9449のDPoPは確認できず |
 | Clerk | 未対応 | 短命のJWTとCookieでの更新が前提。RFC 9449のDPoPは確認できず |
-| Amazon Cognito | 未対応 | |
+
+### ライブラリ / フレームワーク
+
+| ライブラリ / フレームワーク | 言語 / 環境 | DPoP対応 | 補足 |
+| :--- | :--- | :--- | :--- |
+| Better Auth | TypeScript | 対応済み | 2026年8月のv1.7で発行と検証に対応 |
+| Spring Security | Java | 対応済み（GA） | 6.5でリソースサーバー対応がGA。7系では認可サーバー側の発行・更新も統合 |
+| Duende IdentityServer | .NET (C#) | 対応済み | 認可サーバーとしてRFC 9449を公式サポート |
+| Authlib | Python | 未対応 | Issue #315で対応が要望されているが未実装 |
+| Doorkeeper | Ruby (Rails) | 未対応 | 対応PR（#1794）は提出されているが未マージ |
+| Laravel Passport | PHP | 未対応 | 公式でのDPoP対応は確認できず |
 
 ## まとめ
 
 DPoPで増えるのは、クライアント側の鍵ペアの生成とリクエストごとの署名、サーバー側の指紋の照合だけです。たったこれだけで漏洩したトークンが使えないようにできます！
 
-ここまで読んでくれたみなさんなら、もう `Authorization: Bearer` を見るたびに「脆弱だな〜！」と思えるはずです。思いますよね！！
+ここまで読んでくれたみなさんなら、もう `Authorization: Bearer` を見るたびに「脆弱だな〜！」[^1]と思えるはずです。思いますよね！！
 
 まずは、使っている認証基盤がDPoPに対応しているかを確認してみて、対応していれば、ぜひDPoPへの移行を検討してみてください！
-
 
 ## 参考
 
 * [Bearerトークン - Wikipedia](https://ja.wikipedia.org/wiki/Bearer%E3%83%88%E3%83%BC%E3%82%AF%E3%83%B3)
 * [RFC 9449: OAuth 2.0 Demonstrating Proof of Possession (DPoP)](https://www.rfc-editor.org/info/rfc9449/)
 * [RFC 7638: JSON Web Key (JWK) Thumbprint](https://www.rfc-editor.org/info/rfc7638/)
-* [NSA: NSA Advises Immediate Transition to Post-Quantum Cryptography to Protect National Security Systems](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/)
 * [Google: Keeping HTTPS connections safe in Chrome](https://blog.google/security/keeping-https-connections-safe-in-chrome/)
 * [Better Auth 1.7](https://better-auth.com/blog/1-7)
 * [Google Developers: DPoP Adoption Guide](https://developers.google.com/identity/protocols/oauth2/resources/dpop-adoption)
 * [Keycloak Blog: Official Support for DPoP in Keycloak 26.4](https://www.keycloak.org/2025/10/dpop-support-26-4)
+
+[^1]: 「脆弱だな〜！」は言い過ぎかなと思ったのですが、議論が活発になると思ったので残しました。BearerでもBFFや短命トークンと組み合わせれば十分安全だと思います。
