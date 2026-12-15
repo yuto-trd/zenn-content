@@ -6,6 +6,8 @@ topics: ["DPoP", "OAuth", "JWT", "セキュリティ", "認証"]
 published: false
 ---
 
+※この記事は [KDIX Advent Calendar 2026](https://qiita.com/advent-calendar/2026/kdix) 20日の記事です。
+
 こんにちは！
 みなさん、**ブラウザやモバイルアプリなどのパブリッククライアント**でAPIを叩くときに思考停止でこう書いていませんか？
 
@@ -23,7 +25,7 @@ DPoP: eyJ0eXAiOi...
 
 **DPoPを使いましょう。**
 
-Bearerトークンって、チュートリアルやドキュメント、技術記事でもよく見ますよね。ですが、Bearerトークンは盗まれてしまうとそのまま使用されてしまいます。
+Bearerトークンはチュートリアルやドキュメント、技術記事でもよく見ますよね。ですが、Bearerトークンは盗まれてしまうとそのまま使用されてしまいます。
 Wikipediaの「[Bearerトークン](https://ja.wikipedia.org/wiki/Bearer%E3%83%88%E3%83%BC%E3%82%AF%E3%83%B3)」のページにも書いてあります。
 
 > Bearerトークンは、セキュリティトークンのうちその利用可否が「トークンの所有」のみで決定されるものである。持参人トークン・署名なしトークンとも呼ばれる。
@@ -50,13 +52,13 @@ DPoPは、アクセストークンをクライアントの秘密鍵に紐づけ�
 
 ### 仕組み
 
-やることはシンプルで、Bearerと比べて増える処理はたったの3つです！
+やることはシンプルで、Bearerと比べても増える処理はたったの3つだけです！
 
 1. クライアントが鍵ペアを作ります。秘密鍵はブラウザならWeb Crypto API（extractable: false）、モバイルならKeychainやKeystoreなどの機能を使って保管します。
 2. トークンを取得するとき、クライアントは公開鍵を含むJWTを秘密鍵で署名し、`DPoP` ヘッダに載せて送ります。このJWTをDPoP Proof JWTと呼びます。認可サーバーは署名を検証してから、公開鍵のハッシュ値（`cnf.jkt`）を入れたアクセストークンを `token_type: DPoP` で発行します[^3][^4]。
 3. APIを叩くときは、`Bearer` の代わりに `DPoP` スキームを使い、リクエストごとに署名し直した `DPoP` ヘッダを付けます。APIサーバーは、トークンの `cnf.jkt` と、`DPoP` ヘッダの公開鍵のハッシュ値が一致するかを確かめます[^5]。
 
-Bearerと並べて図にすると、こんな感じです。
+Bearerと並べて図にすると、こんな感じになります。
 
 ![BearerとDPoPのシーケンス図。DPoPでは、クライアントが鍵ペアを生成し、トークンリクエストとAPIリクエストに秘密鍵で署名したDPoPヘッダを付ける。認可サーバーは公開鍵のハッシュ値（cnf.jkt）をトークンに紐づけ、APIサーバーはそのハッシュ値とDPoPヘッダの公開鍵が一致するかを確認する](/images/dpop-instead-of-bearer/bearer-vs-dpop-flow.png)
 
@@ -64,7 +66,7 @@ Bearerと並べて図にすると、こんな感じです。
 
 ### 実際のHTTPリクエスト
 
-ここからは、実際にどんなリクエストが飛ぶのかを見ていきましょう！
+ここからは、実際にどんなリクエストが飛ぶのかを見ていきます！
 
 #### 1. トークンリクエスト（クライアント → 認可サーバー）
 
@@ -83,7 +85,7 @@ grant_type=authorization_code
 &code_verifier=dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk
 ```
 
-`DPoP` ヘッダに入っているDPoP Proof JWTの中身は、こうなっています。
+`DPoP` ヘッダに入っているDPoP Proof JWTの中身はこのようになっています。
 
 ```json
 // Header
@@ -125,7 +127,7 @@ Cache-Control: no-store
 }
 ```
 
-この例の `access_token` はJWTなので、こちらもデコードしてみましょう。`cnf.jkt` に入っているのが公開鍵のハッシュ値で、さっきの `jwk` から計算したJWK Thumbprint（[RFC 7638](https://www.rfc-editor.org/rfc/rfc7638.html)）です。
+この例の `access_token` はJWTなので、こちらもデコードしてみましょう。`cnf.jkt` に入っているのが公開鍵のハッシュ値で、先ほどの `jwk` から計算されたJWK Thumbprint（[RFC 7638](https://www.rfc-editor.org/rfc/rfc7638.html)）です。
 
 ```json
 {
@@ -141,7 +143,7 @@ Cache-Control: no-store
 
 #### 2. APIリクエスト（クライアント → APIサーバー）
 
-いよいよAPIを叩きます！`Authorization: Bearer` の代わりに `Authorization: DPoP` を使い、このリクエスト用に署名し直した `DPoP` ヘッダも送ります。
+いよいよAPIを叩きます！`Authorization: Bearer` の代わりに `Authorization: DPoP` を使い、このリクエスト用に署名し直した `DPoP` ヘッダを含めてリクエストを送ります。
 
 ```http
 GET /api/posts HTTP/1.1
@@ -175,14 +177,14 @@ DPoP Proof JWTのヘッダはトークンリクエストのときと同じで、
 
 ![盗まれたトークンが通らない理由。正規クライアントは秘密鍵Aで署名したDPoPヘッダを送るので、トークンのcnf.jktとハッシュ値が一致して200 OKになる。攻撃者がDPoPヘッダなしで送るか、自分の秘密鍵Bで署名して送ると、照合に失敗して401 Unauthorizedになる。リクエストを丸ごと盗んで再送した場合は、ハッシュ値は一致するが、jtiを記録しているサーバーならjtiが使用済みなので401 Unauthorizedになる](/images/dpop-instead-of-bearer/dpop-stolen-token.png)
 
-トークンだけを `Bearer` で送っても、サーバー側は `cnf.jkt` がついているのに、`DPoP` ヘッダが無いのでもちろん拒否します。
-攻撃者が自分で鍵ペアを作って `DPoP` ヘッダを付けたとしても、その公開鍵のハッシュ値はトークンの `cnf.jkt` と一致しないので、401 Unauthorizedになります[^5][^7]。
+トークンだけを `Bearer` で送った場合、サーバー側は `cnf.jkt` がついているのに、`DPoP` ヘッダが無いのでもちろん拒否します。
+攻撃者が自分で鍵ペアを作って `DPoP` ヘッダを付けた場合は、その公開鍵のハッシュ値がトークンの `cnf.jkt` と一致しないので、401 Unauthorizedになります[^5][^7]。
 
 「じゃあ、`DPoP` ヘッダごとリクエストを丸ごと盗んで再送したら？」と思った方、鋭いですね！
-この場合はDPoP Proof JWTの署名が本物なので、ハッシュ値も一致してしまいます。
+この場合はDPoP Proof JWTの署名が本物で、ハッシュ値も一致してしまいます。
 ここで活躍するのが `jti` と `iat` です。
 
-`iat` にはDPoP Proof JWTが作成された時刻が入っていて、サーバーは作成から短い時間（RFC 9449の目安は数秒〜数分）しか受け付けません。盗んだDPoP Proof JWTはすぐに期限切れになるわけです。
+`iat` にはDPoP Proof JWTが作成された時刻が入っていて、サーバーは作成から短い時間（RFC 9449の目安は数秒〜数分）しか受け付けません。盗まれたDPoP Proof JWTはすぐに期限切れになるわけです。
 
 さらに、その短い間の再送も防止したい場合は `jti` の出番です。`jti` にはJWTを識別するための一意なIDが入っており、サーバーがこれを記録しておけば、同じJWTが2回目に届いた時点で拒否できます。（`jti` を記録するかどうかは実装次第です）[^8]
 
@@ -224,9 +226,7 @@ Android Keystoreを利用したからといって、必ずしも秘密鍵がハ�
 また、Web Crypto APIの `extractable: false` はハードウェアによる鍵の保護を保証するものではありません。
 :::
 
-ただし、秘密鍵を取り出せないことと、秘密鍵を使えないことは別の話です。
-
-例えば、XSSによって任意のJavaScriptを実行された場合や、ネイティブアプリケーション自体が侵害された場合には、秘密鍵を取り出せなくても署名APIを呼び出されてしまう可能性があります[^12]。
+ただし、XSSによって任意のJavaScriptを実行された場合や、ネイティブアプリケーション自体が侵害された場合には、秘密鍵を取り出せなくても署名APIを呼び出されてしまう可能性があります[^12]。
 
 ### `nonce` について
 
